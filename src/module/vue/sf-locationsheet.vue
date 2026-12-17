@@ -150,7 +150,7 @@
 
 <script setup lang="ts">
 import SheetHeaderBasic from './sheet-header-basic.vue'
-import { flatten } from 'lodash-es'
+import { flatten, sample } from 'lodash-es'
 import { provide, computed, reactive, inject } from 'vue'
 import { $ActorKey, ActorKey } from './provisions'
 import { OracleTable } from '../roll-table/oracle-table'
@@ -410,11 +410,13 @@ interface OracleSpec {
 	title: string
 	dsid: string
 	uuid?: string
+	uuids?: string[]
 	qty?: string
 	fl?: boolean
 	requiresKlass?: boolean
 }
-// Modules can add or replace oracle rows in an 'ironswornLocationOracles' hook; an OracleSpec with a `uuid` rolls that table
+// Modules can add or replace oracle rows in an 'ironswornLocationOracles' hook; an OracleSpec with a `uuid` rolls that table,
+// one with `uuids` rolls one of them at random
 const oracles = computed((): OracleSpec[][] => {
 	const { subtype, klass } = props.data.actor.system
 	const region = state.region
@@ -922,8 +924,9 @@ async function rollFirstLook() {
 }
 
 async function rollOracle(oracle: OracleSpec) {
-	const table = oracle.uuid
-		? ((await fromUuid(oracle.uuid)) as OracleTable | null) ?? undefined
+	const uuid = sample(oracle.uuids) ?? oracle.uuid
+	const table = uuid
+		? ((await fromUuid(uuid)) as OracleTable | null) ?? undefined
 		: await OracleTable.getByDsId(oracle.dsid)
 	const drawText = await drawAndReturnResult(table)
 	if (!drawText) {
